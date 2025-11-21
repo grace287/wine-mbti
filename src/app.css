@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800;900&family=Noto+Serif+KR:wght@400;500;600;700;900&display=swap');
+
 @layer base {
 	body {
 		@apply bg-gradient-to-br from-slate-50 via-purple-50 to-rose-50;
@@ -22,12 +24,51 @@
 		box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
 	}
 	
+	.wine-label {
+		background: linear-gradient(135deg, #FFFEF7 0%, #FFF9E8 100%);
+		border: 2px solid rgba(212, 175, 55, 0.3);
+		box-shadow: 
+			0 1px 3px rgba(0, 0, 0, 0.05),
+			inset 0 1px 1px rgba(255, 255, 255, 0.9);
+	}
+	
+	.wine-label-outer {
+		background: linear-gradient(135deg, rgba(255, 254, 247, 0.6) 0%, rgba(255, 249, 232, 0.7) 100%);
+		backdrop-filter: blur(30px);
+		-webkit-backdrop-filter: blur(30px);
+		border: 3px solid rgba(212, 175, 55, 0.2);
+	}
+	
 	.text-gradient {
 		@apply bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 bg-clip-text text-transparent;
 	}
 	
 	.text-gradient-gold {
-		@apply bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 bg-clip-text text-transparent;
+		@apply bg-gradient-to-r from-amber-600 via-yellow-600 to-amber-700 bg-clip-text text-transparent;
+	}
+	
+	.text-wine {
+		@apply bg-gradient-to-r from-rose-900 via-red-800 to-purple-900 bg-clip-text text-transparent;
+	}
+	
+	.wine-font {
+		font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+		font-weight: 900;
+		letter-spacing: -0.02em;
+	}
+	
+	.wine-serif {
+		font-family: 'Noto Serif KR', 'Playfair Display', Georgia, serif;
+		font-weight: 500;
+	}
+	
+	.gold-border {
+		border-image: linear-gradient(135deg, #D4AF37, #FFD700, #D4AF37) 1;
+	}
+	
+	.wine-divider {
+		background: radial-gradient(ellipse at center, rgba(139, 69, 19, 0.15) 0%, transparent 70%);
+		height: 2px;
 	}
 	
 	.animate-float {
@@ -40,6 +81,27 @@
 	
 	.animate-slide-up {
 		animation: slideUp 0.5s ease-out forwards;
+	}
+	
+	.wine-shimmer {
+		position: relative;
+		overflow: hidden;
+	}
+	
+	.wine-shimmer::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+		animation: shimmer 3s infinite;
+	}
+	
+	@keyframes shimmer {
+		0% { left: -100%; }
+		100% { left: 100%; }
 	}
 }
 
