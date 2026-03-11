@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { results } from '$lib/results';
-	import { page } from '$app/stores';
+	import { ANIMATION } from '$lib/constants';
 	import html2canvas from 'html2canvas';
 	import { onMount } from 'svelte';
+	import BackgroundBlobs from '$lib/components/BackgroundBlobs.svelte';
+	import Toast from '$lib/components/Toast.svelte';
+	import ResultInfoCard from '$lib/components/ResultInfoCard.svelte';
 
-	const mbtiType = $derived($page.params.type);
-	const r = $derived(results[mbtiType]);
+	let { data } = $props();
+
+	const r = $derived(results[data.mbtiType]);
 	let mounted = $state(false);
 	let showToast = $state(false);
 	let toastMessage = $state('');
@@ -28,13 +32,14 @@
 					return;
 				}
 			} catch (e) {
+				console.debug(`캐릭터 이미지 로드 실패 (${url}):`, e);
 				continue;
 			}
 		}
 		imageError = true;
 	}
 
-	function handleImageError(event: Event) {
+	function handleImageError() {
 		imageError = true;
 	}
 
@@ -58,7 +63,7 @@
 		ISTJ: { from: 'from-indigo-400/20', via: 'via-blue-300/10', to: 'to-violet-300/10', ring: 'ring-indigo-500/20' }
 	};
 
-	const theme = $derived(colorThemes[mbtiType] || colorThemes.ENFP);
+	const theme = $derived(colorThemes[data.mbtiType] || colorThemes.ENFP);
 
 	async function saveImage() {
 		const target = document.getElementById('resultCard');
@@ -90,7 +95,14 @@
 
 	function copyLink() {
 		const url = window.location.href;
-		navigator.clipboard.writeText(url);
+		navigator.clipboard.writeText(url).catch(() => {
+			const el = document.createElement('textarea');
+			el.value = url;
+			document.body.appendChild(el);
+			el.select();
+			document.execCommand('copy');
+			document.body.removeChild(el);
+		});
 		showToastMessage('✅ 링크가 복사되었습니다!');
 	}
 
@@ -99,22 +111,24 @@
 		showToast = true;
 		setTimeout(() => {
 			showToast = false;
-		}, 2500);
+		}, ANIMATION.TOAST_DURATION);
 	}
 </script>
 
 <svelte:head>
-	<title>{r?.name || 'DMBTI 결과'} - DMBTI</title>
+	<title>{r?.name || 'DMBTI 결과'} ({r?.type || ''}) - DMBTI 와인 MBTI</title>
 	<meta name="description" content={r?.desc || '당신의 와인 성격 유형'} />
+	{#if r}
+		<meta property="og:title" content="{r.name} - 나의 와인 타입은 {r.type}!" />
+		<meta property="og:description" content={r.desc} />
+		<meta property="og:image" content="/characters/{r.type}.png" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="{r.name} - DMBTI 와인 MBTI" />
+		<meta name="twitter:description" content={r.desc} />
+	{/if}
 </svelte:head>
 
-{#if showToast}
-	<div class="fixed top-6 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
-		<div class="glass-dark px-6 py-3 rounded-2xl shadow-2xl">
-			<p class="text-sm font-medium text-gray-800">{toastMessage}</p>
-		</div>
-	</div>
-{/if}
+<Toast message={toastMessage} visible={showToast} />
 
 {#if !r}
 	<div class="min-h-screen flex items-center justify-center p-6">
@@ -126,11 +140,7 @@
 	</div>
 {:else}
 	<div class="min-h-screen p-4 sm:p-6 lg:p-8 relative overflow-hidden">
-		<div class="absolute inset-0 overflow-hidden pointer-events-none">
-			<div class="absolute top-20 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
-			<div class="absolute top-40 right-10 w-72 h-72 bg-rose-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 1s;"></div>
-			<div class="absolute -bottom-8 left-1/2 w-72 h-72 bg-amber-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 2s;"></div>
-		</div>
+		<BackgroundBlobs />
 
 		<div class="max-w-4xl mx-auto relative z-10">
 			<div class="wine-label-outer rounded-[3rem] p-4 sm:p-6 mb-6 {mounted ? 'animate-slide-up' : 'opacity-0'}">
@@ -162,7 +172,7 @@
 								<div class="absolute -inset-4 sm:-inset-8 bg-gradient-to-b {theme.from} {theme.via} {theme.to} rounded-full blur-2xl sm:blur-3xl group-hover:opacity-100 opacity-70 transition-all duration-500"></div>
 								<div class="relative w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 rounded-full overflow-hidden wine-label shadow-2xl ring-2 sm:ring-4 {theme.ring} transition-all">
 									{#if !imageError && imageSrc}
-										<img 
+										<img
 											src={imageSrc}
 											alt={r.name}
 											class="w-full h-full object-cover"
@@ -205,50 +215,28 @@
 					</div>
 
 					<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-						<div class="wine-label rounded-3xl p-6 border-2 border-rose-600/20 shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] duration-300 relative group">
-							<div class="absolute -top-3 left-1/2 -translate-x-1/2 wine-label px-4 py-1 rounded-full border-2 border-rose-600/30">
-								<span class="text-xs font-bold text-rose-800 uppercase">Varietal</span>
-							</div>
-							<div class="flex justify-center mb-4 mt-2">
-								<div class="w-14 h-14 rounded-full wine-label flex items-center justify-center text-3xl border-2 border-rose-600/20 shadow-inner">
-									🍷
-								</div>
-							</div>
-							<h3 class="text-center text-sm font-bold text-rose-900 mb-3 uppercase tracking-wide wine-serif">대표 와인</h3>
-							<div class="space-y-2">
-								{#each r.wines as w}
-									<div class="text-center">
-										<span class="text-rose-950/80 font-semibold text-sm wine-serif">{w}</span>
-									</div>
-								{/each}
-							</div>
-						</div>
-
-						<div class="wine-label rounded-3xl p-6 border-2 border-purple-600/20 shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] duration-300 relative">
-							<div class="absolute -top-3 left-1/2 -translate-x-1/2 wine-label px-4 py-1 rounded-full border-2 border-purple-600/30">
-								<span class="text-xs font-bold text-purple-800 uppercase">Pairing</span>
-							</div>
-							<div class="flex justify-center mb-4 mt-2">
-								<div class="w-14 h-14 rounded-full wine-label flex items-center justify-center text-3xl border-2 border-purple-600/20 shadow-inner">
-									🍽️
-								</div>
-							</div>
-							<h3 class="text-center text-sm font-bold text-purple-900 mb-3 uppercase tracking-wide wine-serif">음식 페어링</h3>
-							<p class="text-purple-950/80 font-semibold text-sm text-center leading-relaxed wine-serif">{r.pairing}</p>
-						</div>
-
-						<div class="wine-label rounded-3xl p-6 border-2 border-amber-600/20 shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] duration-300 relative sm:col-span-3 md:col-span-1">
-							<div class="absolute -top-3 left-1/2 -translate-x-1/2 wine-label px-4 py-1 rounded-full border-2 border-amber-600/30">
-								<span class="text-xs font-bold text-amber-800 uppercase">Celebrity</span>
-							</div>
-							<div class="flex justify-center mb-4 mt-2">
-								<div class="w-14 h-14 rounded-full wine-label flex items-center justify-center text-3xl border-2 border-amber-600/20 shadow-inner">
-									⭐
-								</div>
-							</div>
-							<h3 class="text-center text-sm font-bold text-amber-900 mb-3 uppercase tracking-wide wine-serif">닮은 연예인</h3>
-							<p class="text-amber-950/90 font-bold text-sm text-center wine-serif">{r.celeb}</p>
-						</div>
+						<ResultInfoCard
+							label="Varietal"
+							title="대표 와인"
+							emoji="🍷"
+							colorClass="rose"
+							content={r.wines}
+						/>
+						<ResultInfoCard
+							label="Pairing"
+							title="음식 페어링"
+							emoji="🍽️"
+							colorClass="purple"
+							content={r.pairing}
+						/>
+						<ResultInfoCard
+							label="Celebrity"
+							title="닮은 연예인"
+							emoji="⭐"
+							colorClass="amber"
+							content={r.celeb}
+							fullWidth={true}
+						/>
 					</div>
 
 					<div class="wine-divider my-6"></div>
@@ -263,7 +251,7 @@
 				</div>
 			</div>
 
-			<div class="space-y-3 sm:space-y-4 {mounted ? 'animate-fade-in' : 'opacity-0'}" style="animation-delay: 0.3s;">
+			<div class="space-y-3 sm:space-y-4 [animation-delay:0.3s] {mounted ? 'animate-fade-in' : 'opacity-0'}">
 				<button
 					onclick={saveImage}
 					class="group w-full bg-gradient-to-r from-[#FFD57E] via-[#FDB931] to-[#FF8C00] py-5 sm:py-6 px-6 rounded-2xl font-bold shadow-xl hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 flex items-center justify-center gap-3 relative overflow-hidden wine-shimmer"

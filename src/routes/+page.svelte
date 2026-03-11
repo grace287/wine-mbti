@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	
+	import BackgroundBlobs from '$lib/components/BackgroundBlobs.svelte';
+
 	let mounted = $state(false);
-	
+
 	onMount(() => {
 		mounted = true;
 	});
@@ -14,12 +15,7 @@
 </svelte:head>
 
 <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden">
-	<!-- Background decorative elements -->
-	<div class="absolute inset-0 overflow-hidden pointer-events-none">
-		<div class="absolute top-20 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
-		<div class="absolute top-40 right-10 w-72 h-72 bg-rose-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 1s;"></div>
-		<div class="absolute -bottom-8 left-1/2 w-72 h-72 bg-amber-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 2s;"></div>
-	</div>
+	<BackgroundBlobs />
 
 	<div class="max-w-4xl w-full relative z-10">
 		<div class="glass-dark rounded-3xl sm:rounded-[2.5rem] p-8 sm:p-12 lg:p-16 text-center shadow-2xl {mounted ? 'animate-fade-in' : 'opacity-0'}">
