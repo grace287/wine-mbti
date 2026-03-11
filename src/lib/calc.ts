@@ -1,6 +1,14 @@
+import { QUESTION_COUNT } from './constants';
+
 type MBTIType = 'E' | 'I' | 'S' | 'N' | 'T' | 'F' | 'J' | 'P';
 
 export function calculateMBTI(answers: MBTIType[]): string {
+	if (answers.length !== QUESTION_COUNT) {
+		throw new Error(
+			`답변 수가 올바르지 않습니다. 필요: ${QUESTION_COUNT}, 받음: ${answers.length}`
+		);
+	}
+
 	const counts: Record<MBTIType, number> = {
 		E: 0,
 		I: 0,

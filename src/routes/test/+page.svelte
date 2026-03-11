@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { questions } from '$lib/questions';
 	import { calculateMBTI } from '$lib/calc';
+	import { ANIMATION } from '$lib/constants';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import BackgroundBlobs from '$lib/components/BackgroundBlobs.svelte';
 
 	let currentQuestion = $state(0);
 	let answers: ('E' | 'I' | 'S' | 'N' | 'T' | 'F' | 'J' | 'P')[] = $state([]);
@@ -26,7 +28,7 @@
 				const mbtiType = calculateMBTI(answers);
 				goto(`/result/${mbtiType}`);
 			}
-		}, 300);
+		}, ANIMATION.QUESTION_TRANSITION);
 	}
 
 	function goBack() {
@@ -36,7 +38,7 @@
 				currentQuestion--;
 				answers = answers.slice(0, -1);
 				isTransitioning = false;
-			}, 200);
+			}, ANIMATION.BACK_TRANSITION);
 		}
 	}
 </script>
@@ -46,11 +48,7 @@
 </svelte:head>
 
 <div class="min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center relative overflow-hidden">
-	<!-- Background decorative elements -->
-	<div class="absolute inset-0 overflow-hidden pointer-events-none">
-		<div class="absolute top-20 left-10 w-64 h-64 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
-		<div class="absolute bottom-20 right-10 w-64 h-64 bg-rose-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 1s;"></div>
-	</div>
+	<BackgroundBlobs />
 
 	<div class="max-w-4xl w-full relative z-10">
 		<!-- Progress Bar -->
@@ -77,7 +75,7 @@
 		</div>
 
 		<!-- Question Card -->
-		<div class="glass-dark rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-14 shadow-2xl {mounted ? 'animate-slide-up' : 'opacity-0'}" style="animation-delay: 0.2s;">
+		<div class="glass-dark rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-14 shadow-2xl [animation-delay:0.2s] {mounted ? 'animate-slide-up' : 'opacity-0'}">
 			<div class="text-center mb-8 sm:mb-10">
 				<div class="text-5xl sm:text-6xl mb-4 animate-float">🍷</div>
 				
