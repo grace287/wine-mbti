@@ -21,22 +21,24 @@
 		loadCharacterImage();
 	});
 
-	async function loadCharacterImage() {
+	// HEAD+GET 이중 요청 제거 → Image 객체로 단일 요청 시도
+	function loadCharacterImage() {
 		const extensions = ['png', 'jpg', 'jpeg', 'webp'];
-		for (const ext of extensions) {
-			const url = `/characters/${r.type}.${ext}`;
-			try {
-				const response = await fetch(url, { method: 'HEAD' });
-				if (response.ok) {
-					imageSrc = url;
-					return;
-				}
-			} catch (e) {
-				console.debug(`캐릭터 이미지 로드 실패 (${url}):`, e);
-				continue;
+		let idx = 0;
+
+		function tryNext() {
+			if (idx >= extensions.length) {
+				imageError = true;
+				return;
 			}
+			const url = `/characters/${r.type}.${extensions[idx++]}`;
+			const img = new Image();
+			img.onload = () => { imageSrc = url; };
+			img.onerror = tryNext;
+			img.src = url;
 		}
-		imageError = true;
+
+		tryNext();
 	}
 
 	function handleImageError() {
@@ -69,40 +71,76 @@
 		const target = document.getElementById('resultCard');
 		if (!target) return;
 
+		showToastMessage('이미지 생성 중...');
 		try {
-			showToastMessage('이미지 생성 중...');
 			const canvas = await html2canvas(target, {
 				scale: 2,
-				backgroundColor: '#ffffff',
+				backgroundColor: '#fffbf5',
+				useCORS: true,        // 외부 리소스(폰트, 이미지) CORS 허용
+				allowTaint: false,
 				logging: false
 			});
 
-			const dataURL = canvas.toDataURL('image/png');
-			const link = document.createElement('a');
-			link.href = dataURL;
-			link.download = `DMBTI_${r.type}_와인MBTI.png`;
-			link.click();
-			showToastMessage('✅ 이미지가 저장되었습니다!');
+			// toDataURL 대신 toBlob: 대용량 이미지에서 메모리 효율적이고 Blob URL 자동 해제 가능
+			canvas.toBlob((blob) => {
+				if (!blob) {
+					showToastMessage('❌ 이미지 저장에 실패했습니다.');
+					return;
+				}
+				const url = URL.createObjectURL(blob);
+				const link = document.createElement('a');
+				link.href = url;
+				link.download = `DMBTI_${r.type}_와인MBTI.png`;
+				link.click();
+				// 다운로드 트리거 후 Blob URL 해제 (메모리 누수 방지)
+				setTimeout(() => URL.revokeObjectURL(url), 100);
+				showToastMessage('✅ 이미지가 저장되었습니다!');
+			}, 'image/png');
 		} catch (error) {
 			console.error('이미지 저장 실패:', error);
 			showToastMessage('❌ 이미지 저장에 실패했습니다.');
 		}
 	}
 
-	function shareKakao() {
-		showToastMessage('💬 카카오톡 공유 준비 중입니다.');
+	async function shareKakao() {
+		const url = window.location.href;
+		const text = `나의 와인 MBTI는 ${r.type} (${r.name})!\n${r.desc}`;
+
+		// Web Share API: 모바일에서 카카오톡 등 네이티브 공유 시트 호출
+		if (navigator.share) {
+			try {
+				await navigator.share({
+					title: `${r.name} - DMBTI 와인 MBTI`,
+					text,
+					url,
+				});
+				return;
+			} catch (err) {
+				// 사용자가 취소한 경우 아무것도 하지 않음
+				if ((err as Error).name === 'AbortError') return;
+				// 그 외 오류는 링크 복사로 폴백
+			}
+		}
+
+		// 데스크탑 또는 Web Share API 미지원 환경: 링크 복사로 폴백
+		copyLink();
 	}
 
-	function copyLink() {
+	async function copyLink() {
 		const url = window.location.href;
-		navigator.clipboard.writeText(url).catch(() => {
+		try {
+			await navigator.clipboard.writeText(url);
+		} catch {
+			// Clipboard API 미지원 환경 폴백 (deprecated이지만 호환성 유지)
 			const el = document.createElement('textarea');
 			el.value = url;
+			el.style.position = 'fixed';
+			el.style.opacity = '0';
 			document.body.appendChild(el);
 			el.select();
 			document.execCommand('copy');
 			document.body.removeChild(el);
-		});
+		}
 		showToastMessage('✅ 링크가 복사되었습니다!');
 	}
 
@@ -286,8 +324,8 @@
 						<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
 							<path d="M12 3c5.799 0 10.5 3.664 10.5 8.185 0 4.52-4.701 8.184-10.5 8.184a13.5 13.5 0 01-1.727-.11l-4.408 2.883c-.501.265-.678.236-.472-.413l.892-3.678c-2.88-1.46-4.785-3.99-4.785-6.866C1.5 6.665 6.201 3 12 3z"></path>
 						</svg>
-						<span class="text-[#3C1E1E] font-bold text-sm sm:text-base hidden sm:inline">카톡 공유</span>
-						<span class="text-[#3C1E1E] font-bold text-sm sm:inline sm:hidden">카톡</span>
+						<span class="text-[#3C1E1E] font-bold text-sm sm:text-base hidden sm:inline">공유하기</span>
+						<span class="text-[#3C1E1E] font-bold text-sm sm:inline sm:hidden">공유</span>
 					</button>
 				</div>
 

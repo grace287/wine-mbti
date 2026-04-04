@@ -34,7 +34,10 @@
   - load 함수 데이터(`data.mbtiType`) 사용
   - 인라인 animation-delay 스타일 → Tailwind arbitrary value
   - 클립보드 API 폴백 처리 추가
-  - 이미지 로드 실패 시 디버그 로그 추가
+  - `loadCharacterImage()`: HEAD+GET 이중 요청 → Image 객체 단일 요청으로 최적화
+  - `saveImage()`: `toDataURL` → `toBlob` 전환, `useCORS: true` 추가, Blob URL 자동 해제
+  - `shareKakao()`: Web Share API로 구현 (모바일 네이티브 공유 시트, 미지원 시 링크 복사 폴백)
+- `src/lib/components/ResultInfoCard.svelte` — Tailwind JIT dynamic class 버그 수정 (color map 객체로 완성된 클래스명 사전 정의)
 - `README.md` — 프로젝트 전체 README 재작성
 
 ### Fixed
@@ -43,6 +46,9 @@
 - 결과 카드 구조가 3회 반복되던 코드 중복 해결
 - 매직 넘버(300ms, 200ms, 2500ms)를 상수로 추출
 - 클립보드 API 미지원 브라우저에서 링크 복사 실패하던 문제
+- `ResultInfoCard`에서 동적으로 조합된 Tailwind 클래스가 프로덕션 빌드에서 누락되던 버그
+- 이미지 로딩 시 불필요한 HEAD 요청으로 인한 이중 네트워크 요청
+- `saveImage()`에서 DataURL 메모리 누수 (Blob URL + `revokeObjectURL`로 대체)
 
 ---
 
